@@ -13,7 +13,7 @@ public class Revision30Tests {
  Button find(View v,String name){if(v instanceof Button&&((Button)v).getText().toString().equals(name))return (Button)v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){Button b=find(((ViewGroup)v).getChildAt(i),name);if(b!=null)return b;}return null;}
  void layout(View v,int h){v.measure(View.MeasureSpec.makeMeasureSpec(360,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,360,h);}
  @Test public void overviewShowsAllKindsWithoutButtonsAndOpensExactEntry(){
- MainActivity.Item done=a.items.get(0);done.archived=true;String before=a.editor.getText().toString();a.showOverview();assertEquals(a.items.size(),a.overviewRows.getChildCount());assertEquals(0,buttons(a.overviewDialog.getWindow().getDecorView()));assertTrue(text(a.overviewRows).contains("Erledigt · Baustein"));
+ MainActivity.Item done=a.items.get(0);done.archived=true;String before=a.editor.getText().toString();a.showOverview();assertEquals(a.items.size(),a.overviewRows.getChildCount());assertEquals(0,buttons(a.overviewRows));assertTrue(text(a.overviewRows).contains("Erledigt · Baustein"));
  for(int i=0;i<a.overviewRows.getChildCount();i++)if(text(a.overviewRows.getChildAt(i)).contains(done.title)){a.overviewRows.getChildAt(i).performClick();break;}
  assertSame(done,a.entryWindow.item);assertEquals(before,a.editor.getText().toString());a.entryWindow.dialog.dismiss();a.overviewSearch.setText(done.title);assertEquals(1,a.overviewRows.getChildCount());a.overviewRows.getChildAt(0).performLongClick();assertNotNull(ShadowAlertDialog.getLatestAlertDialog());assertEquals("Zurückholen",ShadowAlertDialog.getLatestAlertDialog().getListView().getAdapter().getItem(3));
  }

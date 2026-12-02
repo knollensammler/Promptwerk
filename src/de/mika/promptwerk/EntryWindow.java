@@ -29,16 +29,21 @@ final class EntryWindow {
     final KeyListener titleKeys, textKeys;
     final int titleInputType, textInputType;
     boolean reading;
+    String provider;
+    boolean pinned;
+    TextView estimate;
+    Button providerButton;
     boolean restoringText;
     String lastText;
     ArrayList<MainActivity.Att> lastFiles;
 
     EntryWindow(MainActivity activity, MainActivity.Item original) {
         a = activity; item = original; fresh=!a.items.contains(item); files = new ArrayList<>(item.files);
+        provider=item.provider; pinned=item.star;
         LinearLayout body = a.col();
         body.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
         body.setBackgroundColor(a.BG);
-        body.addView(a.label(item.type.equals("block")?"BAUSTEIN · eigener Editor":"PROMPT · eigener Editor", 18, a.INK));
+        body.addView(a.label(PromptwerkTools.typeLabel(item.type).toUpperCase(java.util.Locale.GERMAN)+" · eigener Editor", 18, a.INK));
         title = a.input("Titel");
         title.setSingleLine(true);
         title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(150)});
@@ -48,7 +53,7 @@ final class EntryWindow {
         kind.setAdapter(new ArrayAdapter<String>(a, android.R.layout.simple_spinner_dropdown_item,
             new String[]{"Prompt", "Textbaustein"}));
         kind.setSelection(item.type.equals("block") ? 1 : 0);
-        body.addView(kind, new LinearLayout.LayoutParams(-1, a.dp(48)));
+        if (!item.type.equals("note")) body.addView(kind, new LinearLayout.LayoutParams(-1, a.dp(48)));
         storage=new Spinner(a);storage.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_spinner_dropdown_item,new String[]{"Nur auf diesem Gerät","Mit meinem Google Drive synchronisieren"}));storage.setSelection(!DriveSync.autoOwner(a).isEmpty()?1:item.cloud?1:0);storage.setEnabled(DriveSync.autoOwner(a).isEmpty());body.addView(storage,new LinearLayout.LayoutParams(-1,a.dp(48)));
         LinearLayout tools = a.line();
         mode = a.button("Bearbeiten", () -> {
@@ -75,10 +80,33 @@ final class EntryWindow {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
                 if (!restoringText) { lastText = s.toString(); lastFiles = new ArrayList<>(files); }
             }
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {refreshEstimate();}
             public void afterTextChanged(Editable value) {}
         });
         body.addView(text, new LinearLayout.LayoutParams(-1, 0, 1));
+        if(item.type.equals("note")){
+            Button pin=a.button("Anpinnen",()->{pinned=!pinned;updatePin(body);});
+            pin.setTag("note-pin");
+            body.addView(pin);
+            updatePin(body);
+        }else{
+            estimate=a.label("",11,a.MUTED);
+            body.addView(estimate);
+            LinearLayout transfer=a.line();
+            a.addCompact(transfer,a.button("Prompt übergeben",()->a.tools.sendPrompt(text.getText().toString(),a.tools.effective(provider),()->{})));
+            providerButton=a.button("Anbieter",()->a.tools.chooseProvider(provider,next->{provider=next;refreshEstimate();}));
+            a.addCompact(transfer,providerButton);
+            transfer.setVisibility(type().equals("prompt")?View.VISIBLE:View.GONE);
+            body.addView(transfer);
+            kind.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+                public void onNothingSelected(AdapterView<?> parent){}
+                public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+                    transfer.setVisibility(type().equals("prompt")?View.VISIBLE:View.GONE);
+                    refreshEstimate();
+                }
+            });
+            refreshEstimate();
+        }
         titleKeys = title.getKeyListener(); textKeys = text.getKeyListener();
         titleInputType = title.getInputType(); textInputType = text.getInputType();
         fileButton = a.button("📎 Anhänge · " + files.size(), () -> a.attachments(files,
@@ -112,9 +140,32 @@ final class EntryWindow {
         if(fresh) EditorMode.showKeyboard(title, dialog.getWindow());
     }
 
+    void updatePin(View body){
+        Button pin=body.findViewWithTag("note-pin");
+        pin.setText(pinned?"Loslösen":"Anpinnen");
+    }
+
+    void refreshEstimate(){
+        if(estimate==null)return;
+        String id=a.tools.effective(provider);
+        String result=a.tools.estimate(text.getText().toString(),id);
+        estimate.setText(result);
+        estimate.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
+        if(providerButton!=null)providerButton.setText(PromptwerkTools.providerLabel(id));
+    }
+
     void fileButtonLabel() { fileButton.setText("📎 Anhänge · " + files.size()); }
 
     void actionsMenu() {
+        if(item.type.equals("note")){
+            new AlertDialog.Builder(a).setTitle("Aktionen für diese Notiz")
+                .setItems(new String[]{"Anhänge verwalten","Letzte Textänderung rückgängig","Spracheingabe"},(d,index)->{
+                    if(index==0)a.attachments(files,()->fileButtonLabel());
+                    if(index==1)undoText();
+                    if(index==2){setReading(false);a.speechInput.start(text);}
+                }).setNegativeButton("Schließen",null).show();
+            return;
+        }
         new AlertDialog.Builder(a).setTitle("Aktionen für diesen Text")
             .setItems(new String[]{"Tokensparer", "Anhänge verwalten", "Text leeren", "Letzte Textänderung rückgängig", "Automatisch optimieren", "Prompt ↔ Baustein", "Spracheingabe"}, (d, w) -> {
                 if(w==6){setReading(false);a.speechInput.start(text);}
@@ -174,12 +225,12 @@ final class EntryWindow {
         try {
             return !title.getText().toString().equals(item.title) ||
                 !text.getText().toString().equals(item.text) ||
-                !type().equals(item.type) || (storage.getSelectedItemPosition()==1)!=item.cloud ||
+                !type().equals(item.type) || !provider.equals(item.provider) || pinned!=item.star || (storage.getSelectedItemPosition()==1)!=item.cloud ||
                 !MainActivity.attJson(files).toString().equals(MainActivity.attJson(item.files).toString());
         } catch (JSONException e) { return true; }
     }
 
-    String type() { return kind.getSelectedItemPosition() == 1 ? "block" : "prompt"; }
+    String type() { if(item.type.equals("note"))return "note";return kind.getSelectedItemPosition() == 1 ? "block" : "prompt"; }
 
     void requestClose() {
         if (a.busy) { a.toast("Bitte Dateiübertragung abwarten"); return; }
@@ -200,13 +251,13 @@ final class EntryWindow {
         }
         if (!fresh && !a.items.contains(item)) { a.toast("Dieser Eintrag ist nicht mehr vorhanden"); return; }
         boolean cloud=storage.getSelectedItemPosition()==1;JSONObject auth=DriveSync.connection(a);if(cloud&&(auth==null||!auth.has("account")||auth.optBoolean("disconnectPending"))){a.toast("Bitte zuerst Mein Google Drive im Menü verbinden");return;}
-        a.saveItem(fresh?null:item,nextTitle,nextText,type(),files,cloud,cloud?auth.optString("account"):item.cloudOwner,()->{dialog.dismiss();a.toast("Eintrag aktualisiert");});
+        a.saveItem(fresh?null:item,nextTitle,nextText,type(),files,cloud,cloud?auth.optString("account"):item.cloudOwner,provider,item.type.equals("note")?pinned:null,()->{dialog.dismiss();a.toast("Eintrag aktualisiert");});
     }
 
     String state() throws JSONException {
         JSONObject o = new JSONObject();
         o.put("cloud",storage.getSelectedItemPosition()==1);o.put("id", item.id); o.put("fresh",fresh); o.put("title", title.getText().toString());
-        o.put("text", text.getText().toString()); o.put("type", type());
+        o.put("provider",provider);o.put("pinned",pinned);o.put("text", text.getText().toString()); o.put("type", type());
         o.put("files", MainActivity.attJson(files)); o.put("reading", reading);
         o.put("start", text.getSelectionStart()); o.put("end", text.getSelectionEnd());
         return o.toString();
@@ -222,6 +273,8 @@ final class EntryWindow {
             EntryWindow e = a.entryWindow;
             e.storage.setSelection(!DriveSync.autoOwner(a).isEmpty()?1:o.optBoolean("cloud")?1:0);e.title.setText(o.getString("title")); e.text.setText(o.getString("text"));
             e.kind.setSelection(o.getString("type").equals("block") ? 1 : 0);
+            e.provider=PromptwerkTools.override(o.optString("provider",item.provider));e.pinned=o.optBoolean("pinned",item.star);
+            if(item.type.equals("note"))e.updatePin(e.dialog.getWindow().getDecorView());else e.refreshEstimate();
             e.files.clear(); e.files.addAll(MainActivity.readAtt(o.optJSONArray("files")));
             e.fileButtonLabel(); e.setReading(o.optBoolean("reading", true));
             e.text.setSelection(Math.max(0, Math.min(e.text.length(), o.optInt("start", 0))),

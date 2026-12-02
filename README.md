@@ -1,11 +1,11 @@
 # Promptwerk für Android
 
-Eine lokale Werkstatt für Prompts, Textbausteine, Projektideen und Entwürfe.
-Die Android-Version 3.4 wird als Open-Source-App zur freien Weiterentwicklung unter MIT bereitgestellt.
+Eine lokale Werkstatt für Prompts, Textbausteine, Notizen, Projektideen und Entwürfe.
+Die Android-Version 3.5 wird als Open-Source-App zur freien Weiterentwicklung unter MIT bereitgestellt.
 
 ## Download
 
-**Sync-Reparatur 3.4 (versionCode 20):** [Originalsignierte APK herunterladen](https://gsgev.org/apps/Promptwerk-3.4.apk).
+**Promptwerk 3.5 (versionCode 21):** [Originalsignierte APK herunterladen](https://gsgev.org/apps/Promptwerk-3.5.apk).
 
 Version 3.3 darf wegen eines Fehlers bei gleichzeitiger Synchronisation nicht mehr für Drive-Sync verwendet werden. Der Server weist das alte Syncprotokoll zum Schutz der Daten zurück. Bitte auf allen verbundenen Android-Geräten aktualisieren und die Webversion neu laden.
 
@@ -13,7 +13,7 @@ Die App über die vorhandene Installation aktualisieren.
 Android ab 8.0 (API 26). Vor einem Update eine externe Sicherung anlegen und die bestehende App nicht deinstallieren.
 
 SHA-256 der originalsignierten APK:
-`d4cb76e8ccfba0473b6384cc07c4683c9cfe6e2e4d1cb9da7917124e9921070b`
+`a2d466c5011020907c2aa84bb251ea064b57f5801796d0fcd473b7fc52258d22`
 
 Originalzertifikat SHA-256:
 `8070096d1f615edc751a794e661929d2fc302e588dc067bcb2db61fba052038d`
@@ -37,13 +37,24 @@ Die Produktvariante `production` verwendet die ursprünglichen GsG-Endpunkte. De
 
 ## Prüfstand des Originals
 
-101 Android-/Robolectric-Tests, Releasebuild und Lint wurden vor Veröffentlichung geprüft. Ein Build-/Unit-Testnachweis ersetzt keinen physischen Android-Gerätetest. Installation, Energiespar- und Hintergrundverhalten können je Gerät abweichen.
+104 Android-/Robolectric-Tests, Releasebuild und Lint wurden vor Veröffentlichung geprüft. Ein Build-/Unit-Testnachweis ersetzt keinen physischen Android-Gerätetest. Installation, Energiespar- und Hintergrundverhalten können je Gerät abweichen.
 
 ## Mitwirken
 
 Fehlerberichte bitte mit Android-Version, erwarteter und tatsächlicher Wirkung sowie reproduzierbaren Schritten beschreiben. Keine privaten Prompts, Sicherungen, Schlüssel oder Tokens in Issues hochladen. Weiterentwicklungen sind willkommen; eigene Distributionen bitte klar als solche kennzeichnen.
 
 Siehe [LICENSE](LICENSE) und [NOTICE.md](NOTICE.md).
+
+## Neu in 3.5
+
+- Eigene Liste und Editor für Notizen mit Kopieren, Bearbeiten, Anpinnen, Anhängen und Archiv.
+- Standardanbieter und Prompt-Ausnahmen für ChatGPT, Claude, Gemini, Grok und andere Anbieter.
+- Leeren der Suche per Klick, altersbasierte Bereinigung und Auswahl nach Projekt, Alter und Suchbegriff.
+- Optionale Zeichen-, Token- und Kostenschätzung. Modellpreise stammen aus Models.dev, der USD/EUR-Referenzkurs von der EZB.
+- Optionaler Abruf bestätigter API-Kosten bei OpenAI, Claude und Grok. Bei Grok sind je nach Berechtigung auch Prepaid-Guthaben und Nachbuchungen verfügbar. Abrechnungsschlüssel bleiben für Folgeabrufe in der laufenden Sitzung im Arbeitsspeicher. Persönliche Chat-Abos und Gemini-Abrechnungsdaten werden derzeit nicht abgerufen.
+- Skill-Creator mit SKILL.md und optionalen Referenzdateien im ZIP.
+
+Die [Webversion](https://gsgev.org/promptwerk/app.php) bietet diese Funktionen ebenfalls. Der persönliche Drive-Abgleich verwendet weiterhin Protokoll 2. Ältere Clients können ohne das Notizen-Update mit ihren vorhandenen Prompts und Bausteinen arbeiten.
 
 ## Sync-Reparatur 3.4
 
